@@ -112,20 +112,48 @@ export function loadLocalDatabase(): LocalDatabase {
       return seeded;
     }
     const base = createStarterDatabase();
-    return {
+    const legacyNames: Record<string, { old: string; next: string }> = {
+      'gym-member': { old: 'Member Gym', next: 'Gym 1' },
+      'gym-office-1': { old: 'Office Gym 1', next: 'Gym 2' },
+      'gym-office-2': { old: 'Office Gym 2', next: 'Gym 3' },
+      'gym-office-3': { old: 'Office Gym 3', next: 'Gym 4' },
+      'gym-office-4': { old: 'Office Gym 4', next: 'Gym 5' },
+    };
+    let migrated = false;
+    const rawGyms = Array.isArray(parsed.gyms) ? parsed.gyms : base.gyms;
+    const gyms = rawGyms.map((g) => {
+      const rule = legacyNames[g.id];
+      if (rule && g.name === rule.old) {
+        migrated = true;
+        return { ...g, name: rule.next };
+      }
+      return g;
+    });
+    const rawScheduled = Array.isArray(parsed.scheduled) ? parsed.scheduled : [];
+    const scheduled = rawScheduled.map((s) => {
+      const rule = legacyNames[s.gymId];
+      if (rule && s.gymNameSnapshot === rule.old) {
+        migrated = true;
+        return { ...s, gymNameSnapshot: rule.next };
+      }
+      return s;
+    });
+    const nextDb: LocalDatabase = {
       version: 1,
       profile: {
         ...base.profile,
         ...(parsed.profile || {}),
         ownerId: LOCAL_OWNER,
       },
-      gyms: Array.isArray(parsed.gyms) ? parsed.gyms : base.gyms,
+      gyms,
       categories: Array.isArray(parsed.categories) ? parsed.categories : base.categories,
       exercises: Array.isArray(parsed.exercises) ? parsed.exercises : base.exercises,
       workouts: Array.isArray(parsed.workouts) ? parsed.workouts : base.workouts,
-      scheduled: Array.isArray(parsed.scheduled) ? parsed.scheduled : [],
+      scheduled,
       sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
     };
+    if (migrated) saveLocalDatabase(nextDb);
+    return nextDb;
   } catch {
     return createStarterDatabase();
   }
