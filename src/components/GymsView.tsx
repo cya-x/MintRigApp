@@ -33,6 +33,7 @@ interface GymsViewProps {
   ) => Promise<void>;
   onExportBackup: () => void;
   onImportBackup: (nextDb: LocalDatabase) => void;
+  onClearExercises: () => void;
   onResetStarter: () => void;
 }
 
@@ -45,6 +46,7 @@ export const GymsView: React.FC<GymsViewProps> = ({
   onUpdatePrefs,
   onExportBackup,
   onImportBackup,
+  onClearExercises,
   onResetStarter,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -65,6 +67,7 @@ export const GymsView: React.FC<GymsViewProps> = ({
   const [renameSaving, setRenameSaving] = useState(false);
 
   const [pendingImport, setPendingImport] = useState<LocalDatabase | null>(null);
+  const [confirmClearExercises, setConfirmClearExercises] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [dataNotice, setDataNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
@@ -193,12 +196,21 @@ export const GymsView: React.FC<GymsViewProps> = ({
     setPendingImport(null);
   };
 
+  const handleConfirmClearExercises = () => {
+    onClearExercises();
+    setConfirmClearExercises(false);
+    setDataNotice({
+      kind: 'ok',
+      text: 'Cleared all exercises and custom workouts. Your gyms, categories, schedule, and history are untouched.',
+    });
+  };
+
   const handleConfirmReset = () => {
     onResetStarter();
     setConfirmReset(false);
     setDataNotice({
       kind: 'ok',
-      text: 'Starter gyms, categories, exercises, and sample workouts have been restored.',
+      text: 'Reset to Gym 1–5, your 7 core categories, and an empty exercise library.',
     });
   };
 
@@ -445,13 +457,24 @@ export const GymsView: React.FC<GymsViewProps> = ({
             Import backup
           </button>
 
+          {exercises.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setConfirmClearExercises(true)}
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-white border border-[#CFE2D8] text-[#48665A] text-sm font-medium hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4" />
+              Clear exercises
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setConfirmReset(true)}
             className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-white border border-[#CFE2D8] text-[#48665A] text-sm font-medium hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-colors cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
-            Reset starter library
+            Reset all data
           </button>
         </div>
       </div>
@@ -592,9 +615,19 @@ export const GymsView: React.FC<GymsViewProps> = ({
       />
 
       <ConfirmDialog
+        open={confirmClearExercises}
+        title="Clear all exercises and workouts?"
+        description="This removes every exercise and custom workout so you can build your own list from scratch. Your gyms, categories, calendar, and past workout logs stay safe."
+        confirmLabel="Clear exercises"
+        destructive
+        onConfirm={handleConfirmClearExercises}
+        onCancel={() => setConfirmClearExercises(false)}
+      />
+
+      <ConfirmDialog
         open={confirmReset}
-        title="Reset to starter library?"
-        description="This replaces your current gyms, categories, exercises, workouts, schedule, and workout history on this device with the default starter set. Export a backup first if you want to keep your data."
+        title="Reset all app data?"
+        description="This resets everything on this device to Gym 1–5, the 7 core categories, and a blank exercise library, removing your schedule and workout history. Export a backup first if you want to keep anything."
         confirmLabel="Reset data"
         destructive
         onConfirm={handleConfirmReset}

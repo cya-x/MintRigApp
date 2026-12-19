@@ -80,6 +80,15 @@ function MintRigApp() {
     [commitDb]
   );
 
+  const handleClearExercises = useCallback(() => {
+    commitDb((prev) => ({
+      ...prev,
+      exercises: [],
+      workouts: [],
+      scheduled: prev.scheduled.map((s) => ({ ...s, workoutId: '' })),
+    }));
+  }, [commitDb]);
+
   const handleResetStarter = useCallback(() => {
     commitDb(() => createStarterDatabase());
   }, [commitDb]);
@@ -353,6 +362,7 @@ function MintRigApp() {
             }}
             onExportBackup={handleExportBackup}
             onImportBackup={handleImportBackup}
+            onClearExercises={handleClearExercises}
             onResetStarter={handleResetStarter}
           />
         )}

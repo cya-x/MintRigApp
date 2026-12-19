@@ -406,16 +406,22 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
 
           {filteredExercises.length === 0 ? (
             <div className="bg-white border border-[#CFE2D8] rounded-3xl p-8 text-center space-y-3">
-              <p className="text-base font-semibold text-[#10261E]">No exercises match this filter</p>
-              <p className="text-sm text-[#48665A]">
-                Try clearing your search, or add a new exercise tagged to your gyms.
+              <p className="text-base font-semibold text-[#10261E]">
+                {exercises.length === 0
+                  ? 'Your exercise library is empty'
+                  : 'No exercises match this filter'}
+              </p>
+              <p className="text-sm text-[#48665A] max-w-md mx-auto">
+                {exercises.length === 0
+                  ? 'Build your own list by adding exercises, picking a category, tagging which gyms have the right equipment, and saving reference video links.'
+                  : 'Try clearing your search, or add a new exercise tagged to your gyms.'}
               </p>
               <button
                 type="button"
                 onClick={openNewExercise}
                 className="min-h-[44px] px-5 rounded-xl bg-[#10996D] text-white text-sm font-semibold hover:bg-[#0B7A56] transition-colors cursor-pointer"
               >
-                Add exercise
+                {exercises.length === 0 ? 'Add first exercise' : 'Add exercise'}
               </button>
             </div>
           ) : (

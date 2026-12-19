@@ -12,9 +12,7 @@ import {
 } from '../types';
 import {
   STARTER_CATEGORIES,
-  STARTER_EXERCISES,
   STARTER_GYMS,
-  STARTER_WORKOUTS,
 } from './starterData';
 
 const STORAGE_KEY = 'mintrig_local_data_v1';
@@ -80,18 +78,8 @@ export function createStarterDatabase(): LocalDatabase {
       createdAt: nowIso,
       updatedAt: nowIso,
     })),
-    exercises: STARTER_EXERCISES.map((ex) => ({
-      ...ex,
-      ownerId: LOCAL_OWNER,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    })),
-    workouts: STARTER_WORKOUTS.map((wo) => ({
-      ...wo,
-      ownerId: LOCAL_OWNER,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    })),
+    exercises: [],
+    workouts: [],
     scheduled: [],
     sessions: [],
   };

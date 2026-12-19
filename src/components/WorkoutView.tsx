@@ -420,17 +420,28 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
   if (gyms.length === 0 || exercises.length === 0) {
     return (
       <div className="bg-white border border-[#CFE2D8] rounded-3xl p-8 text-center space-y-4">
-        <h1 className="text-xl font-bold text-[#10261E]">Set up your library first</h1>
+        <h1 className="text-xl font-bold text-[#10261E]">Add your first exercises</h1>
         <p className="text-sm text-[#48665A] max-w-md mx-auto">
-          Add your gyms and exercises (or load the starter library from the top banner) so MintRig can filter drills for you.
+          Your gyms and categories are ready. Add your own exercises, tag which gyms they work in, and paste any reference video links—then come back here to train.
         </p>
-        <button
-          type="button"
-          onClick={onGoToLibrary}
-          className="min-h-[44px] px-5 rounded-xl bg-[#10996D] text-white text-sm font-semibold hover:bg-[#0B7A56] cursor-pointer"
-        >
-          Open library
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+          <button
+            type="button"
+            onClick={onGoToLibrary}
+            className="min-h-[44px] px-5 rounded-xl bg-[#10996D] text-white text-sm font-semibold hover:bg-[#0B7A56] cursor-pointer"
+          >
+            Open library
+          </button>
+          {onGoToGyms && (
+            <button
+              type="button"
+              onClick={onGoToGyms}
+              className="min-h-[44px] px-4 rounded-xl bg-[#E8F3EE] text-[#064E3B] text-sm font-semibold hover:bg-[#D7F2E6] cursor-pointer"
+            >
+              Rename gyms
+            </button>
+          )}
+        </div>
       </div>
     );
   }
