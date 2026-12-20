@@ -4,6 +4,8 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  BookmarkCheck,
+  BookmarkPlus,
   Building2,
   Check,
   CheckCircle2,
@@ -59,6 +61,9 @@ interface WorkoutViewProps {
     exercises: SessionExerciseSnapshot[];
   }) => Promise<WorkoutSession>;
   onAttachAiSummary: (sessionId: string, summary: AiCoachSummary) => Promise<void>;
+  onSaveCustomWorkout?: (
+    data: Omit<CustomWorkout, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>
+  ) => Promise<void>;
   onGoToLibrary: () => void;
   onGoToGyms?: () => void;
 }
@@ -80,6 +85,7 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
   onClearPendingLaunch,
   onCompleteWorkout,
   onAttachAiSummary,
+  onSaveCustomWorkout,
   onGoToLibrary,
   onGoToGyms,
 }) => {
@@ -108,6 +114,8 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
   const [savedSession, setSavedSession] = useState<WorkoutSession | null>(null);
   const [savingSession, setSavingSession] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [savingTemplate, setSavingTemplate] = useState(false);
+  const [savedTemplateKey, setSavedTemplateKey] = useState<string | null>(null);
 
   const gymMap = useMemo(() => new Map(gyms.map((g) => [g.id, g])), [gyms]);
   const categoryMap = useMemo(
@@ -293,6 +301,37 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
     setOrderedExercises((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const currentLineupKey = useMemo(() => {
+    const ids = orderedExercises.map((e) => e.id).join(',');
+    return `${workoutTitle.trim().toLowerCase()}|${ids}`;
+  }, [workoutTitle, orderedExercises]);
+
+  const alreadyInLibrary = useMemo(() => {
+    if (orderedExercises.length === 0) return false;
+    if (savedTemplateKey === currentLineupKey) return true;
+    const ids = orderedExercises.map((e) => e.id).join(',');
+    const nameLower = workoutTitle.trim().toLowerCase();
+    return workouts.some(
+      (wo) => wo.name.trim().toLowerCase() === nameLower && wo.exerciseIds.join(',') === ids
+    );
+  }, [orderedExercises, savedTemplateKey, currentLineupKey, workouts, workoutTitle]);
+
+  const handleSaveAsCustomWorkout = async () => {
+    if (!onSaveCustomWorkout || orderedExercises.length === 0 || alreadyInLibrary) return;
+    setSavingTemplate(true);
+    try {
+      await onSaveCustomWorkout({
+        name: workoutTitle.trim() || 'Custom Workout',
+        description: currentGym ? `Built at ${currentGym.name}` : '',
+        exerciseIds: orderedExercises.map((e) => e.id),
+        preferredGymId: selectedGymId,
+      });
+      setSavedTemplateKey(currentLineupKey);
+    } finally {
+      setSavingTemplate(false);
+    }
+  };
+
   const startActiveWorkout = () => {
     if (orderedExercises.length === 0) return;
     const logs: ActiveExerciseLog[] = orderedExercises.map((ex) => ({
@@ -414,6 +453,7 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
     setActiveLogs([]);
     setSavedSession(null);
     setSaveError(null);
+    setSavedTemplateKey(null);
   };
 
   // --- Empty state ---
@@ -870,15 +910,42 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={startActiveWorkout}
-          disabled={orderedExercises.length === 0}
-          className="w-full min-h-[52px] rounded-2xl bg-[#10996D] text-white text-base font-bold flex items-center justify-center gap-2 hover:bg-[#0B7A56] disabled:bg-[#9CCBBB] transition-colors cursor-pointer"
-        >
-          <Play className="w-5 h-5" />
-          Start workout
-        </button>
+        <div className="space-y-2.5">
+          <button
+            type="button"
+            onClick={startActiveWorkout}
+            disabled={orderedExercises.length === 0}
+            className="w-full min-h-[52px] rounded-2xl bg-[#10996D] text-white text-base font-bold flex items-center justify-center gap-2 hover:bg-[#0B7A56] disabled:bg-[#9CCBBB] transition-colors cursor-pointer"
+          >
+            <Play className="w-5 h-5" />
+            Start workout
+          </button>
+
+          {onSaveCustomWorkout && orderedExercises.length > 0 && (
+            <button
+              type="button"
+              onClick={() => void handleSaveAsCustomWorkout()}
+              disabled={savingTemplate || alreadyInLibrary}
+              className={`w-full min-h-[44px] rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 transition-colors ${
+                alreadyInLibrary
+                  ? 'bg-[#D7F2E6]/70 text-[#064E3B] cursor-default'
+                  : 'bg-[#E8F3EE] text-[#10261E] hover:bg-[#D7F2E6] cursor-pointer'
+              }`}
+            >
+              {alreadyInLibrary ? (
+                <>
+                  <BookmarkCheck className="w-4 h-4 text-[#0B7A56]" />
+                  Saved in Library → Workouts
+                </>
+              ) : (
+                <>
+                  <BookmarkPlus className="w-4 h-4" />
+                  {savingTemplate ? 'Saving...' : 'Save as custom workout'}
+                </>
+              )}
+            </button>
+          )}
+        </div>
       </div>
     );
   }
@@ -1246,13 +1313,40 @@ export const WorkoutView: React.FC<WorkoutViewProps> = ({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={resetAllToHome}
-          className="w-full min-h-[48px] rounded-2xl bg-[#10996D] text-white text-sm font-bold hover:bg-[#0B7A56] transition-colors cursor-pointer"
-        >
-          Back to workouts
-        </button>
+        <div className="space-y-2.5">
+          {onSaveCustomWorkout && orderedExercises.length > 0 && (
+            <button
+              type="button"
+              onClick={() => void handleSaveAsCustomWorkout()}
+              disabled={savingTemplate || alreadyInLibrary}
+              className={`w-full min-h-[44px] rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 transition-colors ${
+                alreadyInLibrary
+                  ? 'bg-[#D7F2E6]/70 text-[#064E3B] cursor-default'
+                  : 'bg-[#E8F3EE] text-[#10261E] hover:bg-[#D7F2E6] cursor-pointer'
+              }`}
+            >
+              {alreadyInLibrary ? (
+                <>
+                  <BookmarkCheck className="w-4 h-4 text-[#0B7A56]" />
+                  Saved in Library → Workouts
+                </>
+              ) : (
+                <>
+                  <BookmarkPlus className="w-4 h-4" />
+                  {savingTemplate ? 'Saving...' : 'Save as custom workout'}
+                </>
+              )}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={resetAllToHome}
+            className="w-full min-h-[48px] rounded-2xl bg-[#10996D] text-white text-sm font-bold hover:bg-[#0B7A56] transition-colors cursor-pointer"
+          >
+            Back to workouts
+          </button>
+        </div>
       </div>
     </div>
   );

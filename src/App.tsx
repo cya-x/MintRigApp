@@ -194,6 +194,13 @@ function MintRigApp() {
                 ),
               }));
             }}
+            onSaveCustomWorkout={async (data) => {
+              const saved = buildWorkoutRecord(data);
+              commitDb((prev) => ({
+                ...prev,
+                workouts: [...prev.workouts, saved].sort((a, b) => a.name.localeCompare(b.name)),
+              }));
+            }}
             onGoToLibrary={() => setActiveTab('library')}
             onGoToGyms={() => setActiveTab('gyms')}
           />
